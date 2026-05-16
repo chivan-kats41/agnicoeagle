@@ -1,0 +1,386 @@
+{% extends "base.html" %}
+{% block title %}Recharge — AgnicoEagle Fund{% endblock %}
+
+{% block topbar %}
+<div class="top-bar d-flex align-items-center gap-2">
+  <a href="/" class="text-white me-2"><i class="bi bi-arrow-left fs-5"></i></a>
+  <h6 class="mb-0 fw-bold">recharge</h6>
+</div>
+{% endblock %}
+
+{% block content %}
+<div style="max-width:480px;margin:0 auto;">
+
+  <!-- Balance banner -->
+  <div class="balance-banner px-4 py-3 mb-3">
+    <div class="small opacity-75 mb-1">Balance</div>
+    <div class="fw-bold" style="font-size:26px;" id="balance-display">UGX —</div>
+  </div>
+
+  <!-- Recharge Amount card -->
+  <div class="card-ae p-4 mb-3">
+    <div class="fw-bold mb-3" style="font-size:15px;">Recharge amount</div>
+
+    <!-- Amount input -->
+    <div class="input-group mb-4">
+      <span class="input-group-text bg-light fw-600 small"
+            style="border-right:none;color:#666;">UGX</span>
+      <input type="number" id="amount-input" class="form-control form-control-ae"
+             placeholder="Recharge amount" min="1000" inputmode="numeric"
+             style="border-left:none;" />
+    </div>
+
+    <!-- Quick amount chips -->
+    <div class="fw-bold mb-3" style="font-size:15px;">Quick amount</div>
+    <div class="quick-grid mb-2">
+      {% for amt in quick_amounts %}
+      <button class="chip-circle" onclick="selectAmount(this, {{ amt }})">
+        {{ amt|floatformat:0 }}
+      </button>
+      {% empty %}
+      <button class="chip-circle" onclick="selectAmount(this, 15000)">15000</button>
+      <button class="chip-circle" onclick="selectAmount(this, 30000)">30000</button>
+      <button class="chip-circle" onclick="selectAmount(this, 50000)">50000</button>
+      <button class="chip-circle" onclick="selectAmount(this, 100000)">100000</button>
+      <button class="chip-circle" onclick="selectAmount(this, 300000)">300000</button>
+      <button class="chip-circle" onclick="selectAmount(this, 800000)">800000</button>
+      <button class="chip-circle" onclick="selectAmount(this, 2000000)">2000000</button>
+      <button class="chip-circle" onclick="selectAmount(this, 5000000)">5000000</button>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Recharge Channel card -->
+  <div class="card-ae p-4 mb-3">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <div class="fw-bold" style="font-size:15px;">Recharge Channel</div>
+      <a href="/transactions/?type=recharge" class="btn btn-primary-ae btn-sm px-3"
+         style="font-size:12px;border-radius:20px;">Record &gt;</a>
+    </div>
+
+    <div class="channel-list">
+      <label class="channel-item" onclick="selectChannel('mtn', this)">
+        <div class="d-flex align-items-center gap-2">
+          <span style="font-size:18px;">📱</span>
+          <span class="fw-500">Channel 1
+            <span style="font-size:11px;color:#ffc107;">(MTN MoMo)</span>
+          </span>
+        </div>
+        <div class="channel-radio selected" id="ch-mtn"></div>
+      </label>
+      <label class="channel-item" onclick="selectChannel('airtel', this)">
+        <div class="d-flex align-items-center gap-2">
+          <span style="font-size:18px;">📲</span>
+          <span class="fw-500">Channel 2
+            <span style="font-size:11px;color:#e91e63;">(Airtel Money)</span>
+          </span>
+        </div>
+        <div class="channel-radio" id="ch-airtel"></div>
+      </label>
+      <label class="channel-item" onclick="selectChannel('usdt', this)">
+        <div class="d-flex align-items-center gap-2">
+          <span style="font-size:18px;">💵</span>
+          <span class="fw-500">Channel USDT</span>
+        </div>
+        <div class="channel-radio" id="ch-usdt"></div>
+      </label>
+    </div>
+  </div>
+
+  <!-- Explain card -->
+  <div class="card-ae p-4 mb-4">
+    <div class="fw-bold mb-3" style="font-size:15px;color:var(--primary);">Explain</div>
+    <p class="explain-item">1. Please do not modify the deposit amount. Unauthorized modification of the deposit amount will result in the deposit not being credited.</p>
+    <p class="explain-item">2. Each deposit requires payment to be initiated through this page, please do not save the payment details.</p>
+    <p class="explain-item">3. Deposit received within 5 minutes. If not received within 5 minutes, please contact online customer service for processing.</p>
+    <p class="explain-item mb-0">4. Due to too many deposit users, please try multiple times to obtain the deposit link or try again after a period of time.</p>
+  </div>
+
+</div>
+
+<!-- Sticky Recharge Now button -->
+<div class="sticky-bottom-bar">
+  <button id="recharge-btn" onclick="submitRecharge()"
+          class="btn btn-primary-ae w-100"
+          style="padding:.9rem;font-size:16px;border-radius:14px;">
+    <span id="btn-text">Recharge Now</span>
+    <span id="btn-spinner" class="spinner-border spinner-border-sm ms-2 d-none"></span>
+  </button>
+</div>
+
+<style>
+.balance-banner {
+  background: linear-gradient(135deg, var(--primary, #4C6FFF), #6a3de8);
+  color: #fff;
+}
+.quick-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+.chip-circle {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid #dde3f5;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  color: #444;
+  cursor: pointer;
+  transition: all .2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: 1.2;
+  text-align: center;
+  word-break: break-all;
+}
+.chip-circle:hover { border-color: var(--primary); color: var(--primary); }
+.chip-circle.active {
+  border-color: var(--primary);
+  background: #eef1ff;
+  color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(76,111,255,.15);
+}
+.channel-list { display: flex; flex-direction: column; gap: 10px; }
+.channel-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border: 1px solid #eaeef8;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: border-color .2s, background .2s;
+  margin: 0;
+}
+.channel-item:hover { border-color: var(--primary); background: #f8f9ff; }
+.channel-radio {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  border: 2px solid #ccc;
+  flex-shrink: 0;
+  position: relative;
+  transition: border-color .2s;
+}
+.channel-radio.selected { border-color: var(--primary); }
+.channel-radio.selected::after {
+  content: '';
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  background: var(--primary);
+}
+.explain-item { font-size: 13px; color: #555; line-height: 1.6; margin-bottom: 10px; }
+.sticky-bottom-bar {
+  position: sticky;
+  bottom: 60px;
+  background: #f0f2f8;
+  padding: 12px 16px;
+  max-width: 480px;
+  margin: 0 auto;
+}
+@media (max-width: 360px) {
+  .quick-grid { gap: 8px; }
+  .chip-circle { font-size: 10px; }
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let selectedProvider = 'mtn';
+
+document.addEventListener('DOMContentLoaded', async () => {
+  const token = localStorage.getItem('access_token');
+  if (!token) { window.location.href = '/login/'; return; }
+
+  // ── Check if user just returned from GoPay ──
+  const params = new URLSearchParams(window.location.search);
+  const ref = params.get('ref') || sessionStorage.getItem('pending_ref');
+  if (ref) {
+    sessionStorage.removeItem('pending_ref');
+    checkReturnedPayment(ref, token);
+  }
+
+  // ── Load balance ──
+  try {
+    const resp = await fetch('/api/auth/profile/', {
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+    const data = await resp.json();
+    if (data.success) {
+      document.getElementById('balance-display').textContent = fmtUGX(data.user.balance);
+    }
+  } catch(e) {}
+});
+
+// ── Check payment status when returning from GoPay ──
+async function checkReturnedPayment(ref, token) {
+  try {
+    const sr = await fetch(`/api/payments/status/${ref}/`, {
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+    const sd = await sr.json();
+    if (!sd.success) return;
+
+    const s = sd.transaction.status;
+
+    if (s === 'success') {
+      await Swal.fire({
+        icon: 'success',
+        title: 'Recharge Successful! 🎉',
+        text: 'Your balance has been credited.',
+        confirmButtonColor: 'var(--primary)',
+      });
+      // Refresh balance
+      const resp = await fetch('/api/auth/profile/', {
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+      const data = await resp.json();
+      if (data.success) {
+        document.getElementById('balance-display').textContent = fmtUGX(data.user.balance);
+      }
+    } else if (s === 'failed') {
+      toast('error', 'Payment was not completed. Please try again.');
+    } else {
+      // Still processing — keep polling
+      startPolling(ref, token);
+    }
+  } catch(e) {}
+}
+
+// ── Poll every 5s while status is still pending ──
+function startPolling(ref, token) {
+  let polls = 0;
+  const interval = setInterval(async () => {
+    polls++;
+    if (polls > 24) { clearInterval(interval); return; } // stop after 2 min
+    try {
+      const sr = await fetch(`/api/payments/status/${ref}/`, {
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+      const sd = await sr.json();
+      if (!sd.success) return;
+      const s = sd.transaction.status;
+
+      if (s === 'success') {
+        clearInterval(interval);
+        await Swal.fire({
+          icon: 'success',
+          title: 'Recharge Successful! 🎉',
+          text: 'Your balance has been credited.',
+          confirmButtonColor: 'var(--primary)',
+        });
+        const resp = await fetch('/api/auth/profile/', {
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const data = await resp.json();
+        if (data.success) {
+          document.getElementById('balance-display').textContent = fmtUGX(data.user.balance);
+        }
+      } else if (s === 'failed') {
+        clearInterval(interval);
+        toast('error', 'Payment failed. Please try again.');
+      }
+    } catch(e) {}
+  }, 5000);
+}
+
+// ── Quick amount chip ──
+function selectAmount(el, amount) {
+  document.querySelectorAll('.chip-circle').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('amount-input').value = amount;
+}
+
+// ── Channel selection ──
+function selectChannel(provider) {
+  selectedProvider = provider;
+  document.querySelectorAll('.channel-radio').forEach(r => r.classList.remove('selected'));
+  document.getElementById('ch-' + provider).classList.add('selected');
+}
+
+// ── Submit → get GoPay checkout URL → redirect ──
+async function submitRecharge() {
+  const amount = parseFloat(document.getElementById('amount-input').value);
+  if (!amount || amount < 1000) {
+    toast('warning', 'Minimum recharge is UGX 1,000.');
+    return;
+  }
+
+  const token = localStorage.getItem('access_token');
+  if (!token) { window.location.href = '/login/'; return; }
+
+  // Get phone from profile
+  let phone = '';
+  try {
+    const pr = await fetch('/api/auth/profile/', {
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+    const pd = await pr.json();
+    if (pd.success) phone = pd.user.phone;
+  } catch(e) {}
+
+  const btn  = document.getElementById('recharge-btn');
+  const text = document.getElementById('btn-text');
+  const spin = document.getElementById('btn-spinner');
+  btn.disabled = true;
+  text.textContent = 'Please wait…';
+  spin.classList.remove('d-none');
+
+  const result = await apiPost('/api/payments/recharge/', {
+    amount,
+    phone,
+    provider: selectedProvider,
+  });
+
+  btn.disabled = false;
+  text.textContent = 'Recharge Now';
+  spin.classList.add('d-none');
+
+  if (result.success && result.checkout_url) {
+    // Save ref so we can poll when user returns
+    sessionStorage.setItem('pending_ref', result.transaction_ref);
+    // ── Redirect to GoPay checkout ──
+    window.location.href = result.checkout_url;
+  } else {
+    toast('error', result.message || 'Recharge failed. Please try again.');
+  }
+}
+
+if (result.success && result.checkout_url) {
+  sessionStorage.setItem('pending_ref', result.transaction_ref);
+
+  if (result.test_mode) {
+    // ── DEV ONLY: simulate payment locally ──
+    const confirm = await Swal.fire({
+      icon: 'info',
+      title: '🧪 Test Mode',
+      html: `<b>Amount:</b> ${fmtUGX(amount)}<br><b>Phone:</b> ${phone}<br><br>Simulate payment result:`,
+      showCancelButton: true,
+      confirmButtonText: '✅ Simulate Success',
+      cancelButtonText:  '❌ Simulate Failure',
+      confirmButtonColor: '#28a745',
+      cancelButtonColor:  '#dc3545',
+    });
+
+    if (confirm.isConfirmed) {
+      // Mark transaction as success manually via admin or a test endpoint
+      await Swal.fire({
+        icon: 'success',
+        title: 'Test Payment Successful!',
+        text: 'Go to Django Admin → Transactions and set status to "success" to credit balance.',
+        confirmButtonColor: 'var(--primary)',
+      });
+    }
+  } else {
+    // ── PRODUCTION: redirect to real GoPay ──
+    window.location.href = result.checkout_url;
+  }
+}
+</script>
+{% endblock %}

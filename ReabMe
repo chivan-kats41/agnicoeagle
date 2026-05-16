@@ -1,0 +1,52 @@
+class RechargeView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        s = RechargeSerializer(data=request.data)
+        if not s.is_valid():
+            return err(str(s.errors))
+
+        amount   = Decimal(str(s.validated_data['amount']))
+        phone    = s.validated_data['phone']
+        provider = s.validated_data.get('provider', 'mtn')
+
+        # Create pending transaction
+        txn = Transaction.objects.create(
+            user=request.user,
+            type='recharge',
+            provider='gopay',
+            amount=amount,
+            tax_amount=0,
+            net_amount=amount,
+            phone_number=phone,
+            status='pending',
+            narration=f'Recharge via GoPay',
+        )
+
+        try:
+            result = GoPayClient().create_checkout(
+                amount=amount,
+                phone=phone,
+                internal_ref=str(txn.internal_ref),
+                customer_name=request.user.nickname,
+            )
+
+            if result['success']:
+                txn.provider_ref = result.get('provider_ref', '')
+                txn.status = 'processing'
+                txn.save(update_fields=['provider_ref', 'status'])
+                return ok({
+                    'message':         'Redirecting to payment page.',
+                    'checkout_url':    result['checkout_url'],
+                    'transaction_ref': str(txn.internal_ref),
+                })
+
+            txn.status = 'failed'
+            txn.save(update_fields=['status'])
+            return err(f'Payment error: {result.get("error")}')
+
+        except Exception as e:
+            logger.error('Recharge error: %s', e)
+            txn.status = 'failed'
+            txn.save(update_fields=['status'])
+            return err('Payment provider unavailable. Please try again.')

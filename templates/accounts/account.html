@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Account — AgnicoEagle Fund{% endblock %}
+
+{% block topbar %}
+<div class="page-header">
+  <h5>My Account</h5>
+</div>
+{% endblock %}
+
+{% block nav_account %}active{% endblock %}
+
+{% block content %}
+<div style="max-width:480px;margin:0 auto;">
+
+  <!-- Profile header -->
+  <div class="card-ae p-4 mb-3 text-center">
+    <div class="mb-3 position-relative d-inline-block">
+      <img id="profile-avatar"
+           src="/static/images/default-avatar.png"
+           class="rounded-circle border"
+           style="width:80px;height:80px;object-fit:cover;"
+           alt="Avatar" />
+      <span id="vip-badge-display"
+            class="vip-badge position-absolute bottom-0 end-0"></span>
+    </div>
+    <h5 class="fw-bold mb-0" id="profile-nickname">—</h5>
+    <div class="text-muted small mb-2" id="profile-phone">—</div>
+    <div class="text-muted small">ID: <span id="profile-id">—</span></div>
+  </div>
+
+  <!-- Wallet summary -->
+  <div class="row g-2 mb-3">
+    <div class="col-6">
+      <div class="card-ae p-3 text-center">
+        <div class="text-muted small mb-1">Balance</div>
+        <div class="fw-bold" style="color:var(--primary);font-size:15px;" id="wallet-balance">—</div>
+      </div>
+    </div>
+    <div class="col-6">
+      <div class="card-ae p-3 text-center">
+        <div class="text-muted small mb-1">Commission</div>
+        <div class="fw-bold" style="color:#28a745;font-size:15px;" id="wallet-commission">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Menu items -->
+<div class="card-ae mb-3">
+  {% for item in menu_items %}
+  <a href="{{ item.url }}"
+     class="d-flex align-items-center justify-content-between p-3 text-decoration-none border-bottom"
+     style="color:#1a1a2e;">
+    <span class="small fw-500">{{ item.label }}</span>
+    <i class="bi bi-chevron-right text-muted"></i>
+  </a>
+  {% endfor %}
+
+  <button onclick="doLogout()"
+          class="d-flex align-items-center justify-content-between p-3 w-100 border-0 bg-transparent text-danger">
+    <span class="small fw-500">Logout</span>
+    <i class="bi bi-box-arrow-right"></i>
+  </button>
+</div>
+
+  <!-- App version -->
+  <p class="text-center text-muted small pb-3">AgnicoEagle Fund v1.0</p>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  const token = localStorage.getItem('access_token');
+  if (!token) { window.location.href = '/login/'; return; }
+
+  const resp = await fetch('/api/auth/profile/', {
+    headers: { 'Authorization': 'Bearer ' + token }
+  });
+  if (resp.status === 401) { window.location.href = '/login/'; return; }
+  const data = await resp.json();
+  if (!data.success) return;
+
+  const u = data.user;
+  document.getElementById('profile-nickname').textContent   = u.nickname;
+  document.getElementById('profile-phone').textContent      = u.masked_phone;
+  document.getElementById('profile-id').textContent         = u.id;
+  document.getElementById('wallet-balance').textContent     = fmtUGX(u.balance);
+  document.getElementById('wallet-commission').textContent  = fmtUGX(u.commission_bal);
+
+  const badge = document.getElementById('vip-badge-display');
+  badge.textContent = u.vip_badge;
+  badge.className = `vip-badge position-absolute bottom-0 end-0 vip-${u.vip_level}`;
+
+  if (u.avatar) document.getElementById('profile-avatar').src = u.avatar;
+});
+
+async function doLogout() {
+  const result = await Swal.fire({
+    title: 'Logout?',
+    text: 'Are you sure you want to log out?',
+    icon: 'question',
+    showCancelButton: true,
+    confirmButtonText: 'Yes, logout',
+    confirmButtonColor: '#dc3545',
+  });
+  if (!result.isConfirmed) return;
+
+  const token = localStorage.getItem('access_token');
+  await apiPost('/api/auth/logout/', { refresh: localStorage.getItem('refresh_token') });
+  localStorage.removeItem('access_token');
+  localStorage.removeItem('refresh_token');
+  window.location.href = '/login/';
+}
+</script>
+{% endblock %}

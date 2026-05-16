@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Team Members — AgnicoEagle Fund{% endblock %}
+
+{% block topbar %}
+<div class="top-bar d-flex align-items-center gap-2">
+  <a href="/invite/" class="text-white me-2"><i class="bi bi-arrow-left fs-5"></i></a>
+  <h6 class="mb-0 fw-bold">Team Members</h6>
+</div>
+{% endblock %}
+
+{% block content %}
+<div style="max-width:480px;margin:0 auto;">
+
+  <!-- Level tabs -->
+  <div class="d-flex gap-2 mb-3">
+    {% for lvl in "1,2,3" %}
+    <a href="/team/{{ lvl }}/"
+       class="btn btn-sm fw-600 flex-fill text-center
+              {% if level == lvl|add:0 %}btn-primary-ae{% else %}btn-outline-primary{% endif %}"
+       style="border-radius:20px;">
+      Level {{ lvl }}
+    </a>
+    {% endfor %}
+  </div>
+
+  <!-- Stats row -->
+  <div class="row g-2 mb-3">
+    <div class="col-6">
+      <div class="card-ae p-3 text-center">
+        <div class="text-muted small">Total Invited</div>
+        <div class="fw-bold" id="stat-total" style="font-size:22px;color:var(--primary);">—</div>
+      </div>
+    </div>
+    <div class="col-6">
+      <div class="card-ae p-3 text-center">
+        <div class="text-muted small">Active Investors</div>
+        <div class="fw-bold" id="stat-active" style="font-size:22px;color:#28a745;">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Member list -->
+  <div id="member-list">
+    <div class="text-center py-4">
+      <div class="spinner-border text-primary"></div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const CURRENT_LEVEL = {{ level }};
+
+document.addEventListener('DOMContentLoaded', async () => {
+  const token = localStorage.getItem('access_token');
+  if (!token) { window.location.href='/login/'; return; }
+
+  const resp = await fetch(`/api/referrals/team/?level=${CURRENT_LEVEL}`, {
+    headers:{'Authorization':'Bearer '+token}
+  });
+  const data = await resp.json();
+
+  if (!data.success) {
+    document.getElementById('member-list').innerHTML =
+      '<div class="text-center text-muted py-4">Failed to load.</div>';
+    return;
+  }
+
+  document.getElementById('stat-total').textContent  = data.count;
+  const activeCount = data.members.filter(m => m.has_invested).length;
+  document.getElementById('stat-active').textContent = activeCount;
+
+  const container = document.getElementById('member-list');
+  if (!data.members.length) {
+    container.innerHTML = `
+      <div class="text-center py-5">
+        <i class="bi bi-people" style="font-size:48px;color:#ccc;"></i>
+        <div class="text-muted mt-2">No Level ${CURRENT_LEVEL} members yet.</div>
+        <a href="/invite/" class="btn btn-primary-ae btn-sm mt-3">Invite Friends</a>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = data.members.map(m => {
+    const joined = new Date(m.date_joined).toLocaleDateString('en-UG', {
+      day:'2-digit', month:'short', year:'numeric'
+    });
+    return `
+      <div class="card-ae p-3 mb-2 d-flex align-items-center gap-3">
+        <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+             style="width:44px;height:44px;background:var(--primary)20;">
+          <i class="bi bi-person-fill" style="color:var(--primary);font-size:22px;"></i>
+        </div>
+        <div class="flex-grow-1">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <div class="fw-600 small">${m.masked_phone}</div>
+              <div class="text-muted" style="font-size:11px;">Joined ${joined}</div>
+            </div>
+            ${m.has_invested
+              ? '<span class="badge badge-success" style="font-size:10px;">Invested</span>'
+              : '<span class="badge bg-light text-muted" style="font-size:10px;">Pending</span>'}
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+});
+</script>
+{% endblock %}

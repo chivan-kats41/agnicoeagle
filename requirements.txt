@@ -1,0 +1,38 @@
+# Core Django
+Django==4.2.7
+djangorestframework==3.14.0
+djangorestframework-simplejwt==5.3.0
+django-cors-headers==4.3.0
+django-environ==0.11.2
+django-ratelimit==4.1.0
+
+# Channels (WebSocket)
+channels==4.0.0
+channels-redis==4.1.0
+
+# Celery
+celery==5.3.4
+django-celery-beat==2.5.0
+redis==5.0.1
+
+# Database
+psycopg2-binary==2.9.9
+
+# Storage & media
+Pillow==10.1.0
+boto3==1.29.0
+django-storages==1.14.2
+whitenoise==6.6.0
+
+# Payments & SMS
+africastalking==1.2.5
+requests==2.31.0
+
+# QR code
+qrcode==7.4.2
+
+# Server
+gunicorn==21.2.0
+
+# Utilities
+python-decouple==3.8

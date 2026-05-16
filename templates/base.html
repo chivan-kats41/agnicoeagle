@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#4C6FFF" />
+  <title>{% block title %}AgnicoEagle Fund{% endblock %}</title>
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- SweetAlert2 -->
+  <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" rel="stylesheet" />
+
+  <style>
+    :root {
+      --primary:       #4C6FFF;
+      --primary-dark:  #3451d1;
+      --accent:        #F5A623;
+      --bg:            #F0F2F8;
+      --card-shadow:   0 4px 20px rgba(76,111,255,.10);
+      --radius:        16px;
+      --radius-sm:     10px;
+      --nav-h:         64px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: var(--bg);
+      color: #1a1a2e;
+      min-height: 100vh;
+      padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
+    }
+
+    /* ── Cards ── */
+    .card-ae {
+      background: #fff;
+      border-radius: var(--radius);
+      box-shadow: var(--card-shadow);
+      border: none;
+    }
+
+    /* ── Gradient balance card ── */
+    .balance-card {
+      background: linear-gradient(135deg, #4C6FFF 0%, #6A3DE8 100%);
+      border-radius: var(--radius);
+      color: #fff;
+    }
+
+    /* ── Bottom navigation ── */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: var(--nav-h);
+      background: #fff;
+      box-shadow: 0 -2px 12px rgba(0,0,0,.08);
+      display: flex;
+      align-items: stretch;
+      z-index: 1000;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .bottom-nav a {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      color: #aab0c0;
+      font-size: 10px;
+      font-weight: 500;
+      gap: 3px;
+      transition: color .2s;
+    }
+
+    .bottom-nav a i { font-size: 22px; }
+    .bottom-nav a.active { color: var(--primary); }
+
+    /* ── Buttons ── */
+    .btn-primary-ae {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 50px;
+      font-weight: 600;
+      padding: .65rem 1.5rem;
+      transition: background .2s, transform .1s;
+    }
+    .btn-primary-ae:hover { background: var(--primary-dark); color: #fff; }
+    .btn-primary-ae:active { transform: scale(.97); }
+
+    .btn-accent-ae {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 50px;
+      font-weight: 600;
+    }
+
+    /* ── Quick action buttons ── */
+    .quick-action {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      color: #1a1a2e;
+    }
+    .quick-action .icon-wrap {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+    }
+    .quick-action span { font-size: 11px; font-weight: 500; }
+
+    /* ── VIP badge ── */
+    .vip-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 20px;
+    }
+    .vip-0 { background: #e9ecef; color: #6c757d; }
+    .vip-1 { background: #cce5ff; color: #004085; }
+    .vip-2 { background: #fff3cd; color: #856404; }
+    .vip-3 { background: #d4edda; color: #155724; }
+
+    /* ── Product card ── */
+    .product-card { overflow: hidden; }
+    .product-card img { width: 100%; height: 120px; object-fit: cover; }
+
+    /* ── Section header ── */
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: .75rem;
+    }
+    .section-header h6 { margin: 0; font-weight: 700; font-size: 15px; }
+    .section-header a { font-size: 12px; color: var(--primary); }
+
+    /* ── Top bar ── */
+    .top-bar {
+      background: var(--primary);
+      color: #fff;
+      padding: .85rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    /* ── Form inputs ── */
+    .form-control-ae {
+      border: 1.5px solid #e0e4f0;
+      border-radius: var(--radius-sm);
+      padding: .75rem 1rem;
+      font-size: 15px;
+      transition: border-color .2s;
+    }
+    .form-control-ae:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(76,111,255,.15);
+      outline: none;
+    }
+
+    /* ── Status badges ── */
+    .badge-success { background: #d4edda; color: #155724; }
+    .badge-pending { background: #fff3cd; color: #856404; }
+    .badge-failed  { background: #f8d7da; color: #721c24; }
+
+    /* ── Page header (blue bar) ── */
+    .page-header {
+      background: var(--primary);
+      color: #fff;
+      padding: 1.2rem 1rem .8rem;
+    }
+    .page-header h5 { margin: 0; font-weight: 700; }
+  </style>
+
+  {% block extra_head %}{% endblock %}
+</head>
+
+<body>
+  {% block topbar %}{% endblock %}
+
+  <main class="{% block main_class %}container-fluid px-3 pt-3{% endblock %}">
+    {% block content %}{% endblock %}
+  </main>
+
+  {% if user.is_authenticated %}
+  <nav class="bottom-nav" aria-label="Main navigation">
+    <a href="/" class="{% block nav_home %}{% endblock %}">
+      <i class="bi bi-house-fill"></i>
+      Home
+    </a>
+    <a href="/invest/" class="{% block nav_invest %}{% endblock %}">
+      <i class="bi bi-graph-up-arrow"></i>
+      Invest
+    </a>
+    <a href="/invite/" class="{% block nav_invite %}{% endblock %}">
+      <i class="bi bi-people-fill"></i>
+      Invite
+    </a>
+    <a href="/blog/" class="{% block nav_blog %}{% endblock %}">
+      <i class="bi bi-newspaper"></i>
+      Blog
+    </a>
+    <a href="/account/" class="{% block nav_account %}{% endblock %}">
+      <i class="bi bi-person-circle"></i>
+      Account
+    </a>
+  </nav>
+  {% endif %}
+
+  <!-- Bootstrap 5 JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <!-- SweetAlert2 -->
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.all.min.js"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <script>
+    // ── Global CSRF helper ──
+    function getCsrfToken() {
+      return document.cookie
+        .split('; ')
+        .find(r => r.startsWith('csrftoken='))
+        ?.split('=')[1] || '';
+    }
+
+    // ── Global API helper ──
+    async function apiPost(url, data, showLoader = true) {
+      const accessToken = localStorage.getItem('access_token') || '';
+      try {
+        const headers = {
+          'Content-Type': 'application/json',
+        };
+        // Only add Authorization if we have a token (JWT auth)
+        // Do NOT also send X-CSRFToken — mixing both causes 403 on some Django setups
+        if (accessToken) {
+          headers['Authorization'] = 'Bearer ' + accessToken;
+        } else {
+          // Fallback: session-based auth needs CSRF
+          headers['X-CSRFToken'] = getCsrfToken();
+        }
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(data),
+          credentials: 'include',
+        });
+        // Handle 401 — token expired
+        if (resp.status === 401) {
+          localStorage.removeItem('access_token');
+          localStorage.removeItem('refresh_token');
+          window.location.href = '/login/?next=' + encodeURIComponent(window.location.pathname);
+          return { success: false, message: 'Session expired. Please log in again.' };
+        }
+        return await resp.json();
+      } catch (err) {
+        console.error('API error:', url, err);
+        return { success: false, message: 'Network error. Please try again.' };
+      }
+    }
+
+    // ── Toast helper ──
+    function toast(icon, title, text = '') {
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon,
+        title,
+        text,
+        showConfirmButton: false,
+        timer: 3200,
+        timerProgressBar: true,
+      });
+    }
+
+    // ── Format UGX ──
+    function fmtUGX(n) {
+      return 'UGX ' + Number(n).toLocaleString('en-UG', { maximumFractionDigits: 0 });
+    }
+  </script>
+
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

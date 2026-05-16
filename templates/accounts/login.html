@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block title %}Login — AgnicoEagle Fund{% endblock %}
+
+{% block main_class %}{% endblock %}
+
+{% block content %}
+<div class="min-vh-100 d-flex flex-column"
+     style="background: linear-gradient(160deg,#4C6FFF 0%,#6A3DE8 40%,#F0F2F8 40%);">
+
+  <!-- Header -->
+  <div class="text-center pt-5 pb-4 px-3">
+    <img src="/static/images/logo.png" alt="AgnicoEagle" height="48"
+         onerror="this.style.display='none'" class="mb-2" />
+    <h4 class="text-white fw-bold mb-1">AgnicoEagle Fund</h4>
+    <p class="text-white opacity-75 small">Smart Investing. Daily Returns.</p>
+  </div>
+
+  <!-- Card -->
+  <div class="flex-grow-1 px-3 pb-5">
+    <div class="card-ae p-4">
+      <h5 class="fw-bold mb-4 text-center" style="color:#1a1a2e;">Welcome Back</h5>
+
+      <form id="login-form" novalidate>
+
+        <!-- Phone -->
+        <div class="mb-3">
+          <label class="form-label fw-500 small">Phone Number</label>
+          <div class="input-group">
+            <span class="input-group-text bg-light border-end-0"
+                  style="border-radius:10px 0 0 10px; font-size:14px;">
+              🇺🇬 +256
+            </span>
+            <input type="tel" id="phone-input"
+                   class="form-control form-control-ae border-start-0"
+                   style="border-radius:0 10px 10px 0;"
+                   placeholder="7XXXXXXXX" maxlength="9"
+                   inputmode="numeric" autocomplete="tel" />
+          </div>
+        </div>
+
+        <!-- Password -->
+        <div class="mb-4">
+          <div class="d-flex justify-content-between">
+            <label class="form-label fw-500 small">Password</label>
+            <a href="/forgot-password/" class="small" style="color:var(--primary);">Forgot password?</a>
+          </div>
+          <div class="input-group">
+            <input type="password" id="password"
+                   class="form-control form-control-ae border-end-0"
+                   style="border-radius:10px 0 0 10px;"
+                   placeholder="Enter your password"
+                   autocomplete="current-password" />
+            <button type="button" class="input-group-text bg-white border-start-0"
+                    style="border-radius:0 10px 10px 0;" onclick="togglePwd()">
+              <i class="bi bi-eye-slash" id="pwd-icon"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Submit -->
+        <button type="submit" id="login-btn" class="btn btn-primary-ae w-100"
+                style="padding:.8rem; font-size:16px;">
+          <span id="btn-text">Login</span>
+          <span id="btn-spinner" class="spinner-border spinner-border-sm ms-2 d-none" role="status"></span>
+        </button>
+
+      </form>
+
+      <!-- Divider -->
+      <div class="d-flex align-items-center my-3 gap-2">
+        <hr class="flex-grow-1" />
+        <span class="text-muted small">or</span>
+        <hr class="flex-grow-1" />
+      </div>
+
+      <div class="text-center">
+        <span class="small text-muted">Don't have an account?</span>
+        <a href="/register/" class="small fw-600 ms-1" style="color:var(--primary);">Create one free</a>
+      </div>
+    </div>
+
+    <!-- Disclaimer -->
+    <p class="text-center small text-muted mt-3 px-2">
+      By logging in you agree to our
+      <a href="/terms/" style="color:var(--primary);">Terms &amp; Conditions</a>.
+    </p>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function togglePwd() {
+    const inp  = document.getElementById('password');
+    const icon = document.getElementById('pwd-icon');
+    if (inp.type === 'password') {
+      inp.type = 'text'; icon.className = 'bi bi-eye';
+    } else {
+      inp.type = 'password'; icon.className = 'bi bi-eye-slash';
+    }
+  }
+
+  document.getElementById('login-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const rawPhone = document.getElementById('phone-input').value.replace(/\D/g, '');
+    const phone    = '+256' + rawPhone;
+    const password = document.getElementById('password').value;
+
+    if (rawPhone.length < 9) { toast('warning', 'Enter a valid Uganda phone number.'); return; }
+    if (!password)            { toast('warning', 'Please enter your password.'); return; }
+
+    const btn     = document.getElementById('login-btn');
+    const btnText = document.getElementById('btn-text');
+    const spinner = document.getElementById('btn-spinner');
+    btn.disabled = true;
+    btnText.textContent = 'Logging in…';
+    spinner.classList.remove('d-none');
+
+    const result = await apiPost('/api/auth/login/', { phone, password });
+
+    btn.disabled = false;
+    btnText.textContent = 'Login';
+    spinner.classList.add('d-none');
+
+    if (result.success) {
+      if (result.tokens) {
+        localStorage.setItem('access_token', result.tokens.access);
+        localStorage.setItem('refresh_token', result.tokens.refresh);
+      }
+      // Redirect to dashboard
+      const next = new URLSearchParams(window.location.search).get('next') || '/';
+      window.location.href = next;
+    } else {
+      const msg = result.errors?.non_field_errors?.[0]
+               || result.message
+               || 'Login failed. Check your credentials.';
+      toast('error', msg);
+    }
+  });
+
+  // ── Auto-focus phone on load ──
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('phone-input').focus();
+  });
+</script>
+{% endblock %}

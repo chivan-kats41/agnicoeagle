@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% block title %}Post Blog — AgnicoEagle Fund{% endblock %}
+
+{% block topbar %}
+<div class="top-bar d-flex align-items-center gap-2">
+  <a href="/blog/" class="text-white me-2"><i class="bi bi-arrow-left fs-5"></i></a>
+  <h6 class="mb-0 fw-bold">Post Blog</h6>
+</div>
+{% endblock %}
+
+{% block content %}
+<div style="max-width:480px;margin:0 auto;">
+  <div class="card-ae p-4">
+
+    <!-- Content textarea -->
+    <div class="mb-3">
+      <label class="form-label fw-600 small">Share your experience</label>
+      <textarea id="post-content" class="form-control form-control-ae"
+                rows="5" placeholder="Share your investment experience, earnings, or tips…"
+                maxlength="1000"></textarea>
+      <div class="d-flex justify-content-end mt-1">
+        <span id="char-count" class="text-muted" style="font-size:11px;">0 / 1000</span>
+      </div>
+    </div>
+
+    <!-- Amount shown (optional) -->
+    <div class="mb-3">
+      <label class="form-label fw-600 small">Amount Earned (optional)</label>
+      <div class="input-group">
+        <span class="input-group-text bg-light small">UGX</span>
+        <input type="number" id="amount-shown" class="form-control form-control-ae"
+               placeholder="e.g. 50000" min="0" inputmode="numeric" />
+      </div>
+    </div>
+
+    <!-- Image upload -->
+    <div class="mb-4">
+      <label class="form-label fw-600 small">Upload Screenshot (optional)</label>
+      <div id="upload-zone"
+           class="rounded-3 border-2 border-dashed d-flex flex-column align-items-center
+                  justify-content-center p-4 text-muted"
+           style="border:2px dashed #d0d7f0;cursor:pointer;"
+           onclick="document.getElementById('image-input').click()">
+        <i class="bi bi-cloud-upload" style="font-size:32px;color:#aab0c0;"></i>
+        <div class="small mt-1">Click to upload image</div>
+        <div style="font-size:10px;">JPG, PNG · Max 5MB</div>
+      </div>
+      <input type="file" id="image-input" accept="image/*" class="d-none"
+             onchange="previewImage(this)" />
+      <div id="image-preview" class="mt-2 d-none">
+        <img id="preview-img" src="" class="w-100 rounded-3" style="max-height:200px;object-fit:cover;" />
+        <button class="btn btn-sm btn-outline-danger mt-1 w-100" onclick="removeImage()">
+          <i class="bi bi-trash me-1"></i>Remove image
+        </button>
+      </div>
+    </div>
+
+    <button id="publish-btn" onclick="publishPost()"
+            class="btn btn-primary-ae w-100" style="padding:.8rem;background:#28a745;">
+      <span id="btn-text"><i class="bi bi-send me-1"></i>Publish Post</span>
+      <span id="btn-spinner" class="spinner-border spinner-border-sm ms-2 d-none"></span>
+    </button>
+
+    <p class="text-muted small text-center mt-3 mb-0">
+      Posts are reviewed before publishing. Usually within 24 hours.
+    </p>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ── Character counter ──
+document.getElementById('post-content').addEventListener('input', function() {
+  document.getElementById('char-count').textContent = `${this.value.length} / 1000`;
+});
+
+// ── Image preview ──
+function previewImage(input) {
+  if (!input.files || !input.files[0]) return;
+  const file = input.files[0];
+  if (file.size > 5 * 1024 * 1024) {
+    toast('warning', 'Image too large. Maximum 5MB.');
+    input.value = '';
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('preview-img').src = e.target.result;
+    document.getElementById('image-preview').classList.remove('d-none');
+    document.getElementById('upload-zone').classList.add('d-none');
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeImage() {
+  document.getElementById('image-input').value = '';
+  document.getElementById('image-preview').classList.add('d-none');
+  document.getElementById('upload-zone').classList.remove('d-none');
+}
+
+// ── Publish post ──
+async function publishPost() {
+  const content = document.getElementById('post-content').value.trim();
+  const amount  = document.getElementById('amount-shown').value.trim();
+  const imgFile = document.getElementById('image-input').files[0];
+
+  // Client-side validation
+  if (!content) {
+    toast('warning', 'Please write something before publishing.');
+    return;
+  }
+  if (content.length < 10) {
+    toast('warning', 'Post is too short. Please add more detail.');
+    return;
+  }
+
+  // Button loading state
+  const btn  = document.getElementById('publish-btn');
+  const text = document.getElementById('btn-text');
+  const spin = document.getElementById('btn-spinner');
+  btn.disabled = true;
+  text.textContent = 'Publishing…';
+  spin.classList.remove('d-none');
+
+  // Build multipart form data
+  const formData = new FormData();
+  formData.append('content', content);
+  if (amount) formData.append('amount_shown', amount);
+  if (imgFile) formData.append('image', imgFile);
+
+  // Get JWT token
+  const token = localStorage.getItem('access_token');
+  if (!token) {
+    window.location.href = '/login/';
+    return;
+  }
+
+  try {
+    // NOTE: Do NOT set Content-Type header manually — the browser sets it
+    // automatically with the correct multipart boundary when using FormData.
+    // Do NOT add X-CSRFToken when using JWT Bearer auth — it causes a 403.
+    const resp = await fetch('/api/blog/posts/create/', {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + token,
+      },
+      body: formData,
+      credentials: 'include',
+    });
+
+    let data;
+    try {
+      data = await resp.json();
+    } catch {
+      // Response wasn't JSON — show HTTP status
+      throw new Error(`Server error ${resp.status}: ${resp.statusText}`);
+    }
+
+    // Reset button
+    btn.disabled = false;
+    text.innerHTML = '<i class="bi bi-send me-1"></i>Publish Post';
+    spin.classList.add('d-none');
+
+    // 201 Created = success (or check data.success flag)
+    if (resp.status === 201 || data.success) {
+      await Swal.fire({
+        icon: 'success',
+        title: 'Post Submitted! 🎉',
+        text: 'Your post is under review and will appear after approval.',
+        confirmButtonColor: 'var(--primary)',
+        confirmButtonText: 'Back to Blog',
+      });
+      window.location.href = '/blog/';
+
+    } else if (resp.status === 401) {
+      // Token expired — redirect to login
+      localStorage.removeItem('access_token');
+      localStorage.removeItem('refresh_token');
+      window.location.href = '/login/?next=/blog/post/';
+
+    } else {
+      // Show validation errors if any
+      let errMsg = data.message || 'Failed to submit post.';
+      if (data.errors) {
+        const errLines = Object.entries(data.errors)
+          .map(([field, msgs]) => `${field}: ${Array.isArray(msgs) ? msgs.join(', ') : msgs}`)
+          .join('\n');
+        errMsg = errLines || errMsg;
+      }
+      toast('error', errMsg);
+    }
+
+  } catch (err) {
+    console.error('publishPost error:', err);
+    btn.disabled = false;
+    text.innerHTML = '<i class="bi bi-send me-1"></i>Publish Post';
+    spin.classList.add('d-none');
+    toast('error', err.message || 'Network error. Please check your connection.');
+  }
+}
+
+// ── Auth guard on page load ──
+document.addEventListener('DOMContentLoaded', () => {
+  const token = localStorage.getItem('access_token');
+  if (!token) window.location.href = '/login/';
+});
+</script>
+{% endblock %}

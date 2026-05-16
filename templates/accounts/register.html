@@ -1,0 +1,297 @@
+{% extends "base.html" %}
+
+{% block title %}Register — AgnicoEagle Fund{% endblock %}
+
+{% block main_class %}{% endblock %}
+
+{% block content %}
+<div class="min-vh-100 d-flex flex-column" style="background: linear-gradient(160deg,#4C6FFF 0%,#6A3DE8 45%,#F0F2F8 45%);">
+
+  <!-- Header area -->
+  <div class="text-center pt-5 pb-4 px-3">
+    <div class="mb-2">
+      <img src="/static/images/logo.png" alt="AgnicoEagle" height="48"
+           onerror="this.style.display='none'" />
+    </div>
+    <h4 class="text-white fw-bold mb-1">AgnicoEagle Fund</h4>
+    <p class="text-white opacity-75 small">Smart Investing. Daily Returns.</p>
+  </div>
+
+  <!-- Card -->
+  <div class="flex-grow-1 px-3 pb-5">
+    <div class="card-ae p-4">
+      <h5 class="fw-bold mb-4 text-center" style="color:#1a1a2e;">Create Account</h5>
+
+      <form id="register-form" novalidate>
+
+        <!-- Phone -->
+        <div class="mb-3">
+          <label class="form-label fw-500 small">Phone Number</label>
+          <div class="input-group">
+            <span class="input-group-text bg-light border-end-0" style="border-radius:10px 0 0 10px; font-size:14px;">
+              🇺🇬 +256
+            </span>
+            <input type="tel" id="phone-input" name="phone"
+                   class="form-control form-control-ae border-start-0"
+                   style="border-radius:0 10px 10px 0;"
+                   placeholder="7XXXXXXXX" maxlength="9" inputmode="numeric"
+                   autocomplete="tel" />
+          </div>
+          <div id="phone-error" class="text-danger small mt-1 d-none"></div>
+        </div>
+
+        <!-- Password -->
+        <div class="mb-3">
+          <label class="form-label fw-500 small">Password</label>
+          <div class="input-group">
+            <input type="password" id="password" name="password"
+                   class="form-control form-control-ae border-end-0"
+                   style="border-radius:10px 0 0 10px;"
+                   placeholder="Minimum 8 characters"
+                   minlength="8" autocomplete="new-password" />
+            <button type="button" class="input-group-text bg-white border-start-0"
+                    style="border-radius:0 10px 10px 0;" onclick="togglePassword('password')">
+              <i class="bi bi-eye-slash" id="pwd-icon"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Confirm Password -->
+        <div class="mb-3">
+          <label class="form-label fw-500 small">Confirm Password</label>
+          <input type="password" id="password-confirm" name="password_confirm"
+                 class="form-control form-control-ae"
+                 placeholder="Re-enter your password"
+                 autocomplete="new-password" />
+          <div id="pw-match" class="small mt-1 d-none"></div>
+        </div>
+
+        <!-- Nickname -->
+        <div class="mb-3">
+          <label class="form-label fw-500 small">Nickname</label>
+          <input type="text" id="nickname" name="nickname"
+                 class="form-control form-control-ae"
+                 placeholder="Choose a display name"
+                 maxlength="50" autocomplete="username" />
+        </div>
+
+        <!-- Invitation code -->
+        <div class="mb-3">
+          <label class="form-label fw-500 small">Invitation Code <span class="text-danger">*</span></label>
+          <input type="text" id="invite-code" name="invitation_code"
+                 class="form-control form-control-ae"
+                 placeholder="Enter invitation code"
+                 maxlength="10" style="text-transform:uppercase;" />
+          <div class="form-text small">Required — ask your referrer for their code.</div>
+        </div>
+
+        <!-- OTP section (hidden until phone is entered) -->
+        <div id="otp-section" class="d-none mb-3">
+          <hr />
+          <label class="form-label fw-500 small">Verification Code</label>
+          <div class="d-flex gap-2 mb-2">
+            <input type="text" id="otp-input"
+                   class="form-control form-control-ae flex-grow-1"
+                   placeholder="Enter 6-digit code"
+                   maxlength="6" inputmode="numeric" />
+            <button type="button" id="send-otp-btn"
+                    class="btn btn-outline-primary fw-600 px-3"
+                    style="border-radius:10px; white-space:nowrap;"
+                    onclick="sendOTP()">
+              Send OTP
+            </button>
+          </div>
+          <div id="otp-countdown" class="small text-muted d-none"></div>
+          <div id="otp-status" class="small mt-1"></div>
+        </div>
+
+        <!-- Submit -->
+        <button type="submit" id="register-btn"
+                class="btn btn-primary-ae w-100 mt-2"
+                style="padding:.8rem; font-size:16px;">
+          <span id="register-btn-text">Create Account</span>
+          <span id="register-spinner" class="spinner-border spinner-border-sm ms-2 d-none" role="status"></span>
+        </button>
+
+      </form>
+
+      <div class="text-center mt-3">
+        <span class="small text-muted">Already have an account?</span>
+        <a href="/login/" class="small fw-600 ms-1" style="color:var(--primary);">Login Now</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // ── Pre-fill invite code from URL param ──
+  (function() {
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get('invitation_code') || params.get('invite');
+    if (code) {
+      document.getElementById('invite-code').value = code.toUpperCase();
+    }
+  })();
+
+  // ── Show OTP section when phone is filled ──
+  document.getElementById('phone-input').addEventListener('input', function() {
+    const otpSection = document.getElementById('otp-section');
+    if (this.value.replace(/\D/g, '').length >= 9) {
+      otpSection.classList.remove('d-none');
+    }
+  });
+
+  // ── Password match indicator ──
+  document.getElementById('password-confirm').addEventListener('input', function() {
+    const pw = document.getElementById('password').value;
+    const indicator = document.getElementById('pw-match');
+    indicator.classList.remove('d-none', 'text-success', 'text-danger');
+    if (this.value.length === 0) { indicator.classList.add('d-none'); return; }
+    if (pw === this.value) {
+      indicator.classList.add('text-success');
+      indicator.textContent = '✓ Passwords match';
+    } else {
+      indicator.classList.add('text-danger');
+      indicator.textContent = '✗ Passwords do not match';
+    }
+  });
+
+  // ── Toggle password visibility ──
+  function togglePassword(id) {
+    const input = document.getElementById(id);
+    const icon  = document.getElementById('pwd-icon');
+    if (input.type === 'password') {
+      input.type = 'text';
+      icon.className = 'bi bi-eye';
+    } else {
+      input.type = 'password';
+      icon.className = 'bi bi-eye-slash';
+    }
+  }
+
+  // ── Build full phone ──
+  function getFullPhone() {
+    const raw = document.getElementById('phone-input').value.replace(/\D/g, '');
+    return '+256' + raw;
+  }
+
+  // ── OTP countdown timer ──
+  let otpTimer = null;
+  function startCountdown(seconds = 60) {
+    const el = document.getElementById('otp-countdown');
+    const btn = document.getElementById('send-otp-btn');
+    el.classList.remove('d-none');
+    btn.disabled = true;
+    let remaining = seconds;
+
+    clearInterval(otpTimer);
+    otpTimer = setInterval(() => {
+      if (remaining <= 0) {
+        clearInterval(otpTimer);
+        el.classList.add('d-none');
+        btn.disabled = false;
+        btn.textContent = 'Resend OTP';
+        return;
+      }
+      el.textContent = `Resend in ${remaining}s`;
+      remaining--;
+    }, 1000);
+  }
+
+  // ── Send OTP ──
+  async function sendOTP() {
+    const phone = getFullPhone();
+    if (phone.length < 13) {
+      toast('warning', 'Enter a valid phone number first.');
+      return;
+    }
+    const btn = document.getElementById('send-otp-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+
+    const result = await apiPost('/api/auth/send-otp/', { phone, purpose: 'register' });
+
+    btn.innerHTML = 'Send OTP';
+    if (result.success) {
+      toast('success', 'OTP sent!', `Check SMS on ${phone}`);
+      startCountdown(60);
+    } else {
+      toast('error', result.message || 'Failed to send OTP');
+      btn.disabled = false;
+    }
+  }
+
+  // ── Register form submit ──
+  document.getElementById('register-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const phone       = getFullPhone();
+    const password    = document.getElementById('password').value;
+    const pwConfirm   = document.getElementById('password-confirm').value;
+    const nickname    = document.getElementById('nickname').value.trim();
+    const inviteCode  = document.getElementById('invite-code').value.trim().toUpperCase();
+    const otpCode     = document.getElementById('otp-input').value.trim();
+
+    // Basic client-side validation
+    if (phone.length < 13) { toast('warning', 'Enter a valid Uganda phone number.'); return; }
+    if (password.length < 8) { toast('warning', 'Password must be at least 8 characters.'); return; }
+    if (password !== pwConfirm) { toast('warning', 'Passwords do not match.'); return; }
+    if (!nickname) { toast('warning', 'Please enter a nickname.'); return; }
+    if (!inviteCode) { toast('warning', 'Invitation code is required.'); return; }
+    if (!otpCode || otpCode.length !== 6) { toast('warning', 'Enter the 6-digit OTP code.'); return; }
+
+    const btn = document.getElementById('register-btn');
+    const btnText = document.getElementById('register-btn-text');
+    const spinner = document.getElementById('register-spinner');
+    btn.disabled = true;
+    btnText.textContent = 'Creating account…';
+    spinner.classList.remove('d-none');
+
+    // Step 1: Register
+    const regResult = await apiPost('/api/auth/register/', {
+      phone, password, password_confirm: pwConfirm, nickname,
+      invitation_code: inviteCode,
+    });
+
+    if (!regResult.success) {
+      btn.disabled = false;
+      btnText.textContent = 'Create Account';
+      spinner.classList.add('d-none');
+      const msg = regResult.errors
+        ? Object.values(regResult.errors).flat().join(' ')
+        : regResult.message;
+      toast('error', msg);
+      return;
+    }
+
+    // Step 2: Verify OTP
+    const verResult = await apiPost('/api/auth/verify-otp/', {
+      phone, code: otpCode, purpose: 'register',
+    });
+
+    btn.disabled = false;
+    btnText.textContent = 'Create Account';
+    spinner.classList.add('d-none');
+
+    if (verResult.success) {
+      // Store tokens
+      if (verResult.tokens) {
+        localStorage.setItem('access_token', verResult.tokens.access);
+        localStorage.setItem('refresh_token', verResult.tokens.refresh);
+      }
+      await Swal.fire({
+        icon: 'success',
+        title: '🎉 Welcome to AgnicoEagle!',
+        text: 'Your account is verified. Redirecting to your dashboard…',
+        timer: 2500,
+        showConfirmButton: false,
+      });
+      window.location.href = '/';
+    } else {
+      toast('error', verResult.message || 'OTP verification failed.');
+    }
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}Withdraw — AgnicoEagle Fund{% endblock %}
+
+{% block topbar %}
+<div class="top-bar d-flex align-items-center gap-2">
+  <a href="/" class="text-white me-2"><i class="bi bi-arrow-left fs-5"></i></a>
+  <h6 class="mb-0 fw-bold">Withdraw Funds</h6>
+</div>
+{% endblock %}
+
+{% block content %}
+<div style="max-width:480px;margin:0 auto;">
+
+  <!-- Balance display -->
+  <div class="balance-card p-3 mb-3 d-flex justify-content-between align-items-center">
+    <div>
+      <div class="opacity-75 small">Available Balance</div>
+      <div class="fw-bold" id="avail-balance" style="font-size:22px;">UGX —</div>
+    </div>
+    <i class="bi bi-wallet2" style="font-size:32px;opacity:.4;"></i>
+  </div>
+
+  <div class="card-ae p-4 mb-3">
+
+    <!-- Provider -->
+    <div class="mb-3">
+      <label class="form-label fw-600 small">Send to</label>
+      <div class="d-flex gap-2">
+        <label class="flex-fill">
+          <input type="radio" name="provider" value="mtn" class="d-none" checked />
+          <div class="provider-card text-center p-3 rounded-3 border provider-selected" id="mtn-card"
+               onclick="selectProvider('mtn')" style="cursor:pointer;">
+            <div class="fw-bold small">MTN MoMo</div>
+          </div>
+        </label>
+        <label class="flex-fill">
+          <input type="radio" name="provider" value="airtel" class="d-none" />
+          <div class="provider-card text-center p-3 rounded-3 border" id="airtel-card"
+               onclick="selectProvider('airtel')" style="cursor:pointer;">
+            <div class="fw-bold small">Airtel Money</div>
+          </div>
+        </label>
+      </div>
+    </div>
+
+    <!-- Amount -->
+    <div class="mb-3">
+      <label class="form-label fw-600 small">Amount (UGX)</label>
+      <input type="number" id="amount-input" class="form-control form-control-ae"
+             placeholder="Minimum UGX 5,000" min="5000" inputmode="numeric"
+             oninput="updateBreakdown()" />
+    </div>
+
+    <!-- Phone -->
+    <div class="mb-3">
+      <label class="form-label fw-600 small">Phone Number</label>
+      <div class="input-group">
+        <span class="input-group-text bg-light" style="font-size:13px;">🇺🇬 +256</span>
+        <input type="tel" id="phone-input" class="form-control form-control-ae"
+               placeholder="7XXXXXXXX" maxlength="9" />
+      </div>
+    </div>
+
+    <!-- Tax breakdown -->
+    <div id="breakdown" class="rounded-3 p-3 mb-3 d-none" style="background:#f8f9ff;">
+      <div class="d-flex justify-content-between small mb-2">
+        <span class="text-muted">Requested amount</span>
+        <span id="bd-amount" class="fw-600">—</span>
+      </div>
+      <div class="d-flex justify-content-between small mb-2">
+        <span class="text-muted">10% tax</span>
+        <span id="bd-tax" class="fw-600 text-danger">—</span>
+      </div>
+      <hr class="my-1"/>
+      <div class="d-flex justify-content-between small">
+        <span class="fw-bold">Net payout</span>
+        <span id="bd-net" class="fw-bold text-success">—</span>
+      </div>
+    </div>
+
+    <button id="withdraw-btn" onclick="submitWithdraw()"
+            class="btn btn-primary-ae w-100" style="padding:.8rem;">
+      <span id="btn-text">Withdraw</span>
+      <span id="btn-spinner" class="spinner-border spinner-border-sm ms-2 d-none"></span>
+    </button>
+  </div>
+
+  <p class="small text-muted text-center">
+    Minimum withdrawal: UGX 5,000 · 10% tax applies
+  </p>
+</div>
+
+<style>
+.provider-selected { border-color: var(--primary) !important; background: #f0f4ff; }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let selectedProvider = 'mtn';
+
+document.addEventListener('DOMContentLoaded', async () => {
+  const token = localStorage.getItem('access_token');
+  if (!token) { window.location.href='/login/'; return; }
+  try {
+    const resp = await fetch('/api/auth/profile/', {headers:{'Authorization':'Bearer '+token}});
+    const data = await resp.json();
+    if (data.success) {
+      document.getElementById('avail-balance').textContent = fmtUGX(data.user.balance);
+      document.getElementById('phone-input').value = data.user.phone.replace('+256','');
+    }
+  } catch(e) {}
+});
+
+function selectProvider(prov) {
+  selectedProvider = prov;
+  document.getElementById('mtn-card').classList.toggle('provider-selected', prov==='mtn');
+  document.getElementById('airtel-card').classList.toggle('provider-selected', prov==='airtel');
+}
+
+function updateBreakdown() {
+  const amount = parseFloat(document.getElementById('amount-input').value);
+  const bd     = document.getElementById('breakdown');
+  if (!amount || amount < 1) { bd.classList.add('d-none'); return; }
+  const tax = amount * 0.10;
+  const net = amount - tax;
+  bd.classList.remove('d-none');
+  document.getElementById('bd-amount').textContent = fmtUGX(amount);
+  document.getElementById('bd-tax').textContent    = `- ${fmtUGX(tax)}`;
+  document.getElementById('bd-net').textContent    = fmtUGX(net);
+}
+
+async function submitWithdraw() {
+  const rawPhone = document.getElementById('phone-input').value.replace(/\D/g,'');
+  const phone    = '+256' + rawPhone;
+  const amount   = parseFloat(document.getElementById('amount-input').value);
+
+  if (!rawPhone || rawPhone.length < 9) { toast('warning','Enter a valid Uganda phone number.'); return; }
+  if (!amount || amount < 5000) { toast('warning','Minimum withdrawal is UGX 5,000.'); return; }
+
+  const result = await Swal.fire({
+    title: 'Confirm Withdrawal',
+    html: `Send <b>${fmtUGX(amount * 0.9)}</b> to <b>${phone}</b>?<br>
+           <small class="text-muted">After 10% tax (UGX ${fmtUGX(amount*0.1)})</small>`,
+    icon: 'question',
+    showCancelButton: true,
+    confirmButtonText: 'Yes, Withdraw',
+    confirmButtonColor: 'var(--primary)',
+  });
+  if (!result.isConfirmed) return;
+
+  const btn  = document.getElementById('withdraw-btn');
+  const text = document.getElementById('btn-text');
+  const spin = document.getElementById('btn-spinner');
+  btn.disabled=true; text.textContent='Processing…'; spin.classList.remove('d-none');
+
+  const resp = await apiPost('/api/payments/withdraw/', {
+    amount, phone, provider: selectedProvider
+  });
+
+  btn.disabled=false; text.textContent='Withdraw'; spin.classList.add('d-none');
+
+  if (resp.success) {
+    await Swal.fire({
+      icon:'success', title:'Withdrawal Submitted!',
+      html: `<b>${fmtUGX(resp.net_payout)}</b> is being sent to your phone.`,
+      confirmButtonColor:'var(--primary)',
+    });
+    window.location.href='/';
+  } else {
+    toast('error', resp.message || 'Withdrawal failed.');
+  }
+}
+</script>
+{% endblock %}

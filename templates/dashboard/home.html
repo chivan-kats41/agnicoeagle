@@ -1,0 +1,409 @@
+{% extends "base.html" %}
+{% block title %}Home — AgnicoEagle Fund{% endblock %}
+
+{% block topbar %}
+<div class="top-bar">
+  <div class="d-flex align-items-center gap-2">
+    <img src="/static/images/logo.png" alt="" height="28"
+         onerror="this.replaceWith(document.createTextNode('🦅'))" />
+    <div>
+      <div class="fw-bold" style="font-size:13px; line-height:1.2;" id="tb-nickname">Loading…</div>
+      <div class="opacity-75" style="font-size:10px;" id="tb-phone"></div>
+    </div>
+  </div>
+  <div class="text-end">
+    <div class="opacity-75" style="font-size:10px;">User ID</div>
+    <div class="fw-600" style="font-size:12px;" id="tb-id">—</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block nav_home %}active{% endblock %}
+
+{% block content %}
+<div class="home-wrapper">
+
+  <!-- Balance card -->
+  <div class="balance-card p-4 mb-3">
+    <div class="opacity-75 small mb-1">Your Balance</div>
+    <div class="fw-bold mb-3 balance-amount" id="balance-display">UGX —</div>
+
+    <!-- Quick actions -->
+    <div class="d-flex justify-content-around">
+      <a href="/recharge/" class="quick-action text-white">
+        <div class="icon-wrap" style="background:rgba(255,255,255,.2);">
+          <i class="bi bi-plus-circle-fill"></i>
+        </div>
+        <span class="opacity-90">Recharge</span>
+      </a>
+      <a href="/withdraw/" class="quick-action text-white">
+        <div class="icon-wrap" style="background:rgba(255,255,255,.2);">
+          <i class="bi bi-arrow-up-circle-fill"></i>
+        </div>
+        <span class="opacity-90">Withdraw</span>
+      </a>
+      <a href="/invest/" class="quick-action text-white">
+        <div class="icon-wrap" style="background:rgba(255,255,255,.2);">
+          <i class="bi bi-graph-up-arrow"></i>
+        </div>
+        <span class="opacity-90">Invest</span>
+      </a>
+      <a href="https://t.me/agnicoeagle" target="_blank" class="quick-action text-white">
+        <div class="icon-wrap" style="background:rgba(255,255,255,.2);">
+          <i class="bi bi-telegram"></i>
+        </div>
+        <span class="opacity-90">Telegram</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Quest rewards -->
+  <div class="section-header">
+    <h6>Quest Rewards</h6>
+  </div>
+  <div class="row g-2 mb-3">
+    <div class="col-6">
+      <a href="/invite/" class="card-ae p-3 d-block text-decoration-none">
+        <div class="d-flex align-items-center gap-2">
+          <div class="quest-icon">🤝</div>
+          <div>
+            <div class="fw-600 small" style="color:#1a1a2e;">Invite Friends</div>
+            <div class="text-muted quest-sub">Earn up to 30%</div>
+          </div>
+        </div>
+      </a>
+    </div>
+    <div class="col-6">
+      <a href="/invite/#commission" class="card-ae p-3 d-block text-decoration-none">
+        <div class="d-flex align-items-center gap-2">
+          <div class="quest-icon">🎯</div>
+          <div>
+            <div class="fw-600 small" style="color:#1a1a2e;">Task Reward</div>
+            <div class="text-muted quest-sub">Commission info</div>
+          </div>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <!-- Hot Products -->
+  <div class="section-header">
+    <h6>🔥 Hot Products</h6>
+    <a href="/invest/">See All</a>
+  </div>
+
+  <div id="hot-products" class="row g-2 mb-4">
+    <!-- Skeleton loaders -->
+    {% for i in "123" %}
+    <div class="col-12 skeleton-item">
+      <div class="card-ae p-3" style="animation: pulse 1.5s infinite;">
+        <div style="height:16px;background:#eee;border-radius:8px;width:60%;margin-bottom:8px;"></div>
+        <div style="height:12px;background:#eee;border-radius:6px;width:40%;margin-bottom:12px;"></div>
+        <div style="height:36px;background:#eee;border-radius:8px;"></div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+</div>
+
+<style>
+/* ── Base (mobile-first) ── */
+.home-wrapper {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 0 12px;
+}
+
+.balance-amount {
+  font-size: 28px;
+}
+
+.quest-icon {
+  font-size: 28px;
+}
+
+.quest-sub {
+  font-size: 11px;
+}
+
+.product-card-inner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.product-thumb {
+  width: 60px;
+  height: 60px;
+  border-radius: 12px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.product-stats {
+  font-size: 12px;
+}
+
+.product-invest-btn {
+  white-space: nowrap;
+  font-size: 12px;
+  padding: 6px 10px;
+}
+
+@keyframes pulse {
+  0%,100% { opacity:1; }
+  50%      { opacity:.5; }
+}
+
+/* ── Small phones (≤360px) ── */
+@media (max-width: 360px) {
+  .home-wrapper {
+    padding: 0 8px;
+  }
+
+  .balance-amount {
+    font-size: 22px;
+  }
+
+  .quest-icon {
+    font-size: 22px;
+  }
+
+  .quest-sub {
+    font-size: 10px;
+  }
+
+  .product-thumb {
+    width: 48px;
+    height: 48px;
+    border-radius: 9px;
+  }
+
+  .product-stats {
+    font-size: 11px;
+  }
+
+  .product-invest-btn {
+    font-size: 11px;
+    padding: 5px 8px;
+  }
+
+  .balance-card {
+    padding: 14px !important;
+  }
+
+  .quick-action span {
+    font-size: 10px;
+  }
+}
+
+/* ── Regular phones (361px–575px) — default styles apply ── */
+
+/* ── Large phones / small tablets (576px–767px) ── */
+@media (min-width: 576px) and (max-width: 767px) {
+  .home-wrapper {
+    max-width: 560px;
+    padding: 0 16px;
+  }
+
+  .balance-amount {
+    font-size: 30px;
+  }
+
+  .quest-icon {
+    font-size: 30px;
+  }
+
+  .product-thumb {
+    width: 64px;
+    height: 64px;
+  }
+
+  .product-stats {
+    font-size: 13px;
+  }
+
+  .product-invest-btn {
+    font-size: 13px;
+    padding: 7px 14px;
+  }
+}
+
+/* ── Tablets (768px–1023px) ── */
+@media (min-width: 768px) {
+  .home-wrapper {
+    max-width: 720px;
+    padding: 0 24px;
+  }
+
+  .balance-amount {
+    font-size: 34px;
+  }
+
+  .quest-icon {
+    font-size: 32px;
+  }
+
+  .quest-sub {
+    font-size: 12px;
+  }
+
+  /* Show products in 2-column grid on tablets */
+  #hot-products .col-12 {
+    flex: 0 0 50%;
+    max-width: 50%;
+  }
+
+  .product-thumb {
+    width: 70px;
+    height: 70px;
+    border-radius: 14px;
+  }
+
+  .product-stats {
+    font-size: 13px;
+  }
+
+  .product-invest-btn {
+    font-size: 13px;
+    padding: 8px 16px;
+  }
+}
+
+/* ── Desktops (1024px+) ── */
+@media (min-width: 1024px) {
+  .home-wrapper {
+    max-width: 960px;
+    padding: 0 32px;
+  }
+
+  .balance-amount {
+    font-size: 38px;
+  }
+
+  /* Show products in 3-column grid on desktop */
+  #hot-products .col-12 {
+    flex: 0 0 33.333%;
+    max-width: 33.333%;
+  }
+
+  .product-card-inner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .product-thumb {
+    width: 100%;
+    height: 120px;
+    border-radius: 12px;
+  }
+
+  .product-invest-btn {
+    width: 100%;
+    text-align: center;
+    margin-top: 8px;
+  }
+
+  .product-stats {
+    font-size: 13px;
+  }
+}
+
+/* ── Wide desktops (1280px+) ── */
+@media (min-width: 1280px) {
+  .home-wrapper {
+    max-width: 1100px;
+  }
+
+  .balance-amount {
+    font-size: 42px;
+  }
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  // ── Load profile ──
+  const token = localStorage.getItem('access_token');
+  if (!token) { window.location.href = '/login/'; return; }
+
+  try {
+    const resp = await fetch('/api/auth/profile/', {
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+    if (resp.status === 401) { window.location.href = '/login/'; return; }
+    const data = await resp.json();
+    if (data.success) {
+      const u = data.user;
+      document.getElementById('tb-nickname').textContent = u.nickname;
+      document.getElementById('tb-phone').textContent    = u.masked_phone;
+      document.getElementById('tb-id').textContent       = '#' + u.id;
+      document.getElementById('balance-display').textContent = fmtUGX(u.balance);
+    }
+  } catch(e) { console.error(e); }
+
+  // ── Load hot products ──
+  try {
+    const resp = await fetch('/api/investments/products/?category=stable&limit=3', {
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+    const data = await resp.json();
+    const container = document.getElementById('hot-products');
+    container.innerHTML = '';
+
+    if (!data.results || data.results.length === 0) {
+      container.innerHTML = '<div class="col-12 text-center text-muted py-3">No products available.</div>';
+      return;
+    }
+
+    data.results.forEach(p => {
+      container.innerHTML += `
+        <div class="col-12">
+          <div class="card-ae p-3">
+            <div class="product-card-inner">
+              <img src="${p.image || '/static/images/placeholder.png'}"
+                   class="product-thumb"
+                   alt="${p.name}" />
+              <div class="flex-grow-1">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                  <span class="fw-600">${p.name}</span>
+                  <span class="vip-badge vip-${p.vip_required}">VIP${p.vip_required}</span>
+                </div>
+                <div class="text-muted product-stats">Price: <b style="color:#4C6FFF;">${fmtUGX(p.price)}</b></div>
+                <div class="text-muted product-stats">Daily: <b style="color:#28a745;">${fmtUGX(p.daily_earning)}</b></div>
+                <div class="text-muted product-stats">Total: ${fmtUGX(p.total_return)} / ${p.duration_days} days</div>
+              </div>
+              <a href="/invest/" class="btn btn-primary-ae product-invest-btn">Invest</a>
+            </div>
+          </div>
+        </div>`;
+    });
+  } catch(e) {
+    document.getElementById('hot-products').innerHTML =
+      '<div class="col-12 text-center text-muted small py-2">Could not load products.</div>';
+  }
+
+  // ── Telegram popup (once per session) ──
+  if (!sessionStorage.getItem('tg_shown')) {
+    sessionStorage.setItem('tg_shown', '1');
+    setTimeout(() => {
+      Swal.fire({
+        icon: 'info',
+        title: '📢 Join Our Telegram',
+        text: 'Get daily updates, tips and community support.',
+        confirmButtonText: 'Join Now',
+        showCancelButton: true,
+        cancelButtonText: 'Later',
+        confirmButtonColor: '#4C6FFF',
+      }).then(r => {
+        if (r.isConfirmed) window.open('https://t.me/agnicoeagle', '_blank');
+      });
+    }, 2000);
+  }
+});
+</script>
+{% endblock %}
